@@ -1,5 +1,13 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#123b35"><meta name="description" content="Simulacro CAP Tema 1.1 con acceso libre y preguntas cifradas.">
+<html lang="es"><head><!DOCTYPE html>
+<html lang="es">
+<head>
+  <script>
+    if (sessionStorage.getItem('cap_autenticado') !== 'true') {
+      window.location.href = 'index.html';
+    }
+  </script>
+  <meta charset="UTF-8"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#123b35"><meta name="description" content="Simulacro CAP Tema 1.1 con acceso libre y preguntas cifradas.">
 <title>Simulacro CAP · Tema 1.1</title>
 <style>
 :root{--bg:#f3f6f4;--card:#fff;--ink:#172522;--muted:#66736f;--green:#176b55;--green2:#e7f3ee;--line:#dce5e0;--red:#b42318;--redbg:#fff0ee}
