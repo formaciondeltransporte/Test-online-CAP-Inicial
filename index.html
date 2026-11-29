@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acceso Test Online - CAP Inicial</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f4f6f8; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+    .card { background: white; padding: 2rem; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 360px; }
+    h2 { margin-top: 0; color: #1e293b; text-align: center; }
+    input { width: 100%; padding: 10px; margin: 8px 0 16px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+    button { width: 100%; padding: 12px; background: #2563eb; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    #mensaje { color: #dc2626; text-align: center; margin-top: 12px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Test Online CAP Inicial</h2>
+    <form id="loginForm">
+      <label for="codigo">Código de alumno</label>
+      <input type="text" id="codigo" placeholder="Ej. CODIGO_01" required>
+      
+      <label for="password">Contraseña</label>
+      <input type="password" id="password" placeholder="••••••••" required>
+      
+      <button type="submit" id="btnEntrar">Acceder al Test</button>
+      <div id="mensaje"></div>
+    </form>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_khwWeEYu7A38fknUZS7MWw_GixNRTCj';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnEntrar');
+      const msg = document.getElementById('mensaje');
+      const codigo = document.getElementById('codigo').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      btn.disabled = true;
+      btn.textContent = 'Verificando...';
+      msg.textContent = '';
+
+      const { data, error } = await supabaseClient.rpc('verificar_acceso', {
+        p_codigo: codigo,
+        p_password: password
+      });
+
+      if (error) {
+        msg.textContent = 'Error de conexión. Inténtalo de nuevo.';
+        btn.disabled = false;
+        btn.textContent = 'Acceder al Test';
+        return;
+      }
+
+      if (data === true) {
+        sessionStorage.setItem('cap_autenticado', 'true');
+        window.location.href = 'test.html';
+      } else {
+        msg.textContent = 'Código o contraseña incorrectos.';
+        btn.disabled = false;
+        btn.textContent = 'Acceder al Test';
+      }
+    });
+  </script>
+</body>
+</html>
