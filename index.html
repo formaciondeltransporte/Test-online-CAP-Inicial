@@ -42,7 +42,7 @@ async function init(){
 
  if(CONFIG.url.includes('TU-PROYECTO')||CONFIG.key==='TU_CLAVE_PUBLICABLE'){lock('Pendiente de configurar Supabase.');return;}
  if(!window.supabase){lock('No se ha podido conectar. Comprueba Internet.');return;}
- try{client=window.supabase.createClient(CONFIG.url,CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+ try{client=window.supabase.createClient(CONFIG.url,CONFIG.key,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}});
  $('submit').disabled=false;
  client.auth.onAuthStateChange((event,session)=>{if(!session){lock();return;}if(event==='INITIAL_SESSION'||event==='SIGNED_IN'){if($('portal').hidden)setTimeout(()=>{if($('portal').hidden)load();},0);}});
  $('form').addEventListener('submit',async e=>{e.preventDefault();$('submit').disabled=true;$('status').textContent='Identificando…';try{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('password').value='';if(error)lock('Correo o contraseña incorrectos.');}catch{lock('Error de conexión.');}finally{$('submit').disabled=false;}});
