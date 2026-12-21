@@ -69,6 +69,15 @@ function prepareCapMaterial(html){
  const anchor=' return fragment;\n}';
  if(source.split(anchor).length!==2||!source.includes('function buildQuiz(topic,bank)'))return html;
  catalog.textContent=source.replace(anchor,()=>CAP_INSERT+anchor);
+ // Mismo resalte que Inicio, Anterior, Siguiente y Finalizar dentro del test.
+ const quizTemplateNode=doc.getElementById('quizTemplate');
+ try{
+  const template=JSON.parse(quizTemplateNode.textContent);
+  if(typeof template==='string'&&template.includes('</style>')){
+   const css="#results #home-button:not(:disabled){transition:background-color .12s ease,box-shadow .12s ease}\n#results #home-button:not(:disabled):hover{background-color:#c8eddd;color:#12362c;box-shadow:inset 0 0 0 2px #4c9f83,0 0 0 2px rgb(76 159 131 / .30)}\n#results #home-button:not(:disabled):active{background-color:#a9dfca;color:#12362c;box-shadow:inset 0 0 0 2px #327c64}\n#results #home-button:not(:disabled):focus-visible{outline:2px solid #34735e;outline-offset:3px}\n@media (prefers-reduced-motion:reduce){#results #home-button:not(:disabled){transition:none}}";
+   quizTemplateNode.textContent=JSON.stringify(template.replace('</style>',css+'</style>')).replace(/</g,'\\u003c');
+  }
+ }catch{}
  const report=doc.createElement('script');report.type='application/json';report.id='capSimReport';report.textContent=JSON.stringify(CAP_QUIZ).replace(/</g,'\\u003c');
  const bridge=doc.createElement('script');bridge.textContent=CAP_BRIDGE;
  catalog.before(report,bridge);
