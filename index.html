@@ -338,7 +338,7 @@ function prepareCapMaterial(html){
  if(source.split(anchor).length!==2||!source.includes('function buildQuiz(topic,bank)'))return '<!doctype html>\n'+doc.documentElement.outerHTML;
  catalog.textContent=source.replace(anchor,()=>CAP_INSERT+CAP_REVIEW_INSERT+anchor);
  const reviewMark=wm.cloneNode(true);reviewMark.className='cap-review-wm';reviewMark.removeAttribute('data-enabled');
- const reviewCss=CHILD_WM_CSS.replaceAll('cap-identity-wm','cap-review-wm')+'.cap-review-wm{display:none!important}body:has(#results:not([hidden])):has(#review .bad) .cap-review-wm{display:grid!important}';
+ const reviewCss=CHILD_WM_CSS.replaceAll('cap-identity-wm','cap-review-wm')+'.cap-review-wm{display:none!important}body:has(#results:not([hidden])) .cap-review-wm{display:grid!important}';
  const reviewConfig=doc.createElement('script');reviewConfig.type='application/json';reviewConfig.id='capReviewMark';reviewConfig.textContent=JSON.stringify('<style>'+reviewCss+'</style>'+reviewMark.outerHTML).replace(/</g,'\\u003c');catalog.before(reviewConfig);
  // Mismo resalte que Inicio, Anterior, Siguiente y Finalizar dentro del test.
  const quizTemplateNode=doc.getElementById('quizTemplate');
