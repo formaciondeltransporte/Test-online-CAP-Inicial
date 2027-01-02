@@ -82,7 +82,9 @@ const project=detectProject();
 const contentPath=project ? project+'/index.html' : null;
 if(project){const title=project.replace(/[-_]/g,' ');document.title=title+' | Acceso alumnos';courseTitle.textContent=title;courseNav.textContent=title;}
 let client=null, controller=null, generation=0, busy=false, verifiedUserId=null, verifiedUserEmail=null, playerRequest=0, interactiveAbort=null;
+let capNormativaAllowed=false,capNormBusy=false;
 function lock(message=''){
+ capNormativaAllowed=false;capNormBusy=false;document.getElementById('capNormFallback')?.remove();
  capStopSession();$('capUnlock').hidden=true;
  generation++;capPendingReports.clear();verifiedUserId=null;verifiedUserEmail=null;pendingMaterialMark=false;fillOuterWatermark();closeDrivePlayer();controller?.abort();controller=null;
  $('viewer').removeAttribute('srcdoc');$('portal').hidden=true;$('login').hidden=false;
@@ -127,6 +129,9 @@ async function load(){
    if(leaseError||!lease||!['active','bypass'].includes(lease.mode))throw new Error('La sesión ha finalizado o está activa en otro dispositivo. Vuelve a iniciar sesión.');
    capMode=lease.mode;capLastOk=Date.now();
   }
+  const {data:capNormRole,error:capNormError}=await client.rpc('cap_inicial_mis_enlaces_normativa');
+  if(current!==generation)return;
+  capNormativaAllowed=!capNormError&&capNormRole===true;
   verifiedUserId=userData.user.id;verifiedUserEmail=String(userData.user.email||userData.user.id);fillOuterWatermark();$('viewer').srcdoc=prepareCapMaterial(html);$('login').hidden=true;$('portal').hidden=false;$('status').textContent='';
   $('capUnlock').hidden=String(userData.user.email).toLowerCase()!=='formaciondeltransporte@gmail.com';
   if($('capUnlock').hidden)capStartHeartbeat();
@@ -332,9 +337,32 @@ const PDF_ROUTE_PATCH="\n// CAP_PDF_PROTEGIDO_V1\nfunction capProtectedDriveId(r
 const OPTIONAL_WM_PATCH="\n// CAP_WATERMARK_OPTION_V2\nfunction capSetMaterialWatermark(item){\n const enabled=item?.marcaAgua===true;\n const mark=document.querySelector('.cap-identity-wm');if(mark)mark.dataset.enabled=enabled?'1':'0';\n if(window.parent!==window)window.parent.postMessage({type:'cap:material-watermark',enabled},'*');\n}\nfunction openPlayer(video,button){\n capSetMaterialWatermark(video);";
 const CAP_REVIEW_INSERT="\n if(topic.reviewWatermark===true&&menu.some(m=>!m.hiddenFromMenu&&m.groups.some(g=>g.topics.some(t=>t.key===topic.key||(t.testSections||[]).some(x=>x.key===topic.key))))){\n  const reviewMark=JSON.parse(document.getElementById('capReviewMark').textContent);\n  fragment=fragment.replace(/<body(?:\\s[^>]*)?>/i,m=>m+reviewMark);\n }\n";
 
+function capNormSafe(raw){try{const u=new URL(String(raw));if(u.protocol!=='https:'||u.username||u.password||u.port)return null;return ['www.boe.es','boe.es','eur-lex.europa.eu','docm.jccm.es','www.dgt.es','dgt.es','www.transportes.gob.es','transportes.gob.es'].includes(u.hostname)?u.href:null;}catch(_){return null;}}
+
+function capNormFallback(url){
+ document.getElementById('capNormFallback')?.remove();
+ const box=document.createElement('aside');box.id='capNormFallback';box.style.cssText='position:fixed;z-index:2147483647;top:15px;right:15px;max-width:320px;padding:14px;border:1px solid #a48d4d;border-radius:12px;background:white;color:#193e32;box-shadow:0 6px 25px #0005';
+ const msg=document.createElement('p');msg.textContent='Pulsa el enlace para abrir la normativa oficial.';
+ const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Abrir normativa ↗';a.style.cssText='font-weight:bold;color:#175d87';
+ a.addEventListener('click',async e=>{e.preventDefault();const g=generation;if(!capNormativaAllowed||$('portal').hidden)return;let tab=null;try{tab=window.open('about:blank','_blank');if(tab)tab.opener=null;const {data:allowed,error}=await client.rpc('cap_inicial_mis_enlaces_normativa');if(g!==generation||error||allowed!==true){tab?.close();box.remove();return;}if(tab&&!tab.closed){tab.location.replace(url);box.remove();}else{msg.textContent='El navegador bloquea las ventanas emergentes. Permítelas para abrir el enlace.';}}catch(_){tab?.close();}});
+ const close=document.createElement('button');close.type='button';close.textContent='Cerrar';close.style.marginLeft='10px';close.onclick=()=>box.remove();box.append(msg,a,close);document.body.append(box);if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
+}
+window.addEventListener('message',async event=>{
+ if(contentPath!==capReportPath||event.source!==$('viewer').contentWindow||event.origin!=='null'||$('portal').hidden||!verifiedUserId||!capNormativaAllowed||event.data?.type!=='cap:normativa-abrir'||capNormBusy)return;
+ const url=capNormSafe(event.data.url);if(!url)return;
+ const g=generation;let tab=null;capNormBusy=true;
+ try{tab=window.open('about:blank','_blank');if(tab)tab.opener=null;}catch(_){}
+ try {
+ const {data:allowed,error}=await client.rpc('cap_inicial_mis_enlaces_normativa');
+ if(g!==generation||error||allowed!==true){tab?.close();return;}
+ if(tab&&!tab.closed)tab.location.replace(url);else capNormFallback(url);
+ }catch(_){tab?.close();}finally{if(g===generation)capNormBusy=false;}
+});
+
 function prepareCapMaterial(html){
  if(contentPath!==capReportPath)return html;
  const doc=new DOMParser().parseFromString(html,'text/html');
+ const normConfig=doc.createElement('script');normConfig.type='application/json';normConfig.id='capNormativaPermitida';normConfig.textContent=capNormativaAllowed?'true':'false';doc.head.append(normConfig);
  // Solo consulta: ni exportadores del profesor ni PDF local en el archivo servido al alumno.
  doc.getElementById('capReportScript')?.remove();
  doc.querySelectorAll('[data-professor]').forEach(n=>n.remove());
